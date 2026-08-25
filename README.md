@@ -9,7 +9,7 @@
 - 🎨 **主题无关**：通过 `Widget\Archive` 的 `header`/`footer` Hook 自动注入，任何主题都有效
 - 🌐 **自适应域名**：所有资源 URL 基于当前请求动态计算，本机开发 / 线上部署 / 更换域名均无需修改配置
 - 🧸 **双模型**：内置 22、33 两套 Cubism2 模型，共 38 套皮肤，全部本地化，离线可用
-- 🎮 **工具栏**：一言、飞机大战、切换模型、切换皮肤、拍照截图、关于、隐藏看板娘
+- 🎮 **工具栏**：一言（AI 对话）、飞机大战、切换模型、切换皮肤、拍照截图、关于、隐藏看板娘
 - 🖱️ **拖拽**：可自由拖动看板娘位置
 - 📱 **移动端**：可按配置隐藏
 - ✏️ **任意主题适配**：可自定义"悬停/点击提示"选择器规则，让提示语跟随你的主题元素
@@ -22,6 +22,7 @@
    usr/plugins/Live2DWidget/
    ├── Plugin.php
    ├── Action.php
+   ├── ChatAction.php
    ├── README.md
    └── assets/
        ├── dist/          # 前端资源
@@ -45,6 +46,11 @@
 | 日志级别 | 浏览器控制台输出级别：error / warn / info / trace |
 | 自定义悬停提示（JSON） | 覆盖默认的"鼠标悬停提示"规则，用于适配当前主题 |
 | 自定义点击提示（JSON） | 覆盖默认的"鼠标点击提示"规则 |
+| OpenAI API 地址 | OpenAI 兼容接口基础地址，如 `https://api.openai.com/v1/` |
+| OpenAI API Key | 服务端代理调用，不会暴露给浏览器 |
+| OpenAI 模型 | 如 `gpt-4o-mini`、`gpt-3.5-turbo` |
+| 对话温度（temperature） | 0 ~ 2，默认 0.7，越大回复越随机 |
+| API SSL 证书验证 | 默认验证（安全）。若调用自建/本地 API 提示 `self-signed certificate`，选"不验证" |
 
 ## 适配任意主题（重要）
 
@@ -70,9 +76,18 @@
 
 **如何找到主题元素的选择器？** 在浏览器中右键目标元素 →「检查」，复制其 class，如 `<a class="menu-item-home">` 对应选择器 `.menu-item-home`。也可以使用组合选择器如 `.menu-item-home a`。
 
+## AI 对话功能
+
+启用插件后，点击右下角的「一言」按钮即可打开对话面板，与当前看板娘进行聊天。
+
+- 对话请求通过 Typecho 后台代理转发到 OpenAI 兼容 API，API Key 存储在服务端，不会泄露到前端。
+- 当前角色的人设读取自对应模型目录下的 `character.md`（如 `assets/22/character.md`、`assets/33/character.md`）。
+- 在后台「插件设置」中填写 API 地址、API Key、模型和温度后即可使用。
+- 对话历史保存在浏览器本地，刷新页面后可继续；切换模型后仍会以新模型的 `character.md` 作为人设。
+
 ## 远程模型模式
 
-选择「远程 Live2D API」并填入自建 [fghrsh/live2d_api](https://github.com/fghrsh/live2d_api) 的地址即可使用海量线上模型。此时本地 22/33 模型不再使用。
+选择「远程 Live2D API」并填入自建 [fghrsh/live2d_api](https://github.com/fghrsh/live2d_api) 的地址即可使用海量线上模型。此时本地 22/33 模型不再使用，AI 对话也将没有本地 `character.md` 人设（会退化为普通模型回复）。
 
 ## 常见问题
 

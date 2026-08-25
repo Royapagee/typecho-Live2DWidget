@@ -29,6 +29,7 @@
 
 #waifu {
 	bottom: -500px;
+	height: 300px;
 	left: 0;
 	position: fixed;
 	transform: translateY(25px);
@@ -267,4 +268,156 @@
 	0%, 100% {
 		transform: translate(0, 0) rotate(0);
 	}
+}
+
+/* Live2D 对话面板 */
+#live2d-chat-modal {
+	animation: waifu-shake 50s ease-in-out 5s infinite;
+	background-color: rgba(236, 217, 188, .5);
+	border: 1px solid rgba(224, 186, 140, .62);
+	border-radius: 12px;
+	bottom: 320px;
+	box-shadow: 0 3px 15px 2px rgba(191, 158, 118, .2);
+	color: #5a4633;
+	display: flex;
+	flex-direction: column;
+	font-size: 14px;
+	left: 10px;
+	max-height: 420px;
+	opacity: 0;
+	position: absolute;
+	transition: opacity 1s;
+	visibility: hidden;
+	width: 300px;
+	z-index: 10001;
+}
+
+#live2d-chat-modal.live2d-chat-active {
+	opacity: 1;
+	transition: opacity .2s;
+	visibility: visible;
+}
+
+.live2d-chat-header {
+	align-items: center;
+	background-color: rgba(230, 199, 158, .55);
+	border-bottom: 1px solid rgba(224, 186, 140, .4);
+	border-radius: 12px 12px 0 0;
+	display: flex;
+	justify-content: space-between;
+	padding: 10px 12px;
+}
+
+.live2d-chat-title {
+	color: #5a4633;
+	font-weight: 700;
+}
+
+.live2d-chat-close {
+	background: none;
+	border: none;
+	color: #a08a6f;
+	cursor: pointer;
+	font-size: 20px;
+	line-height: 1;
+	padding: 0 4px;
+}
+
+.live2d-chat-close:hover {
+	color: #b57d42;
+}
+
+.live2d-chat-body {
+	flex: 1;
+	min-height: 120px;
+	overflow-y: auto;
+	padding: 10px;
+	scrollbar-width: none;
+	-ms-overflow-style: none;
+}
+
+.live2d-chat-body::-webkit-scrollbar {
+	display: none;
+}
+
+.live2d-chat-row {
+	display: flex;
+	margin-bottom: 10px;
+}
+
+.live2d-chat-user {
+	justify-content: flex-end;
+}
+
+.live2d-chat-assistant {
+	justify-content: flex-start;
+}
+
+.live2d-chat-bubble {
+	background-color: rgba(255, 251, 243, .85);
+	border: 1px solid rgba(224, 186, 140, .4);
+	border-radius: 12px;
+	color: #5a4633;
+	line-height: 1.5;
+	max-width: 80%;
+	padding: 8px 10px;
+	white-space: pre-wrap;
+	word-break: break-all;
+}
+
+.live2d-chat-user .live2d-chat-bubble {
+	background: linear-gradient(135deg, #c08a50, #a9713a);
+	border-color: rgba(150, 100, 47, .5);
+	color: #fff;
+}
+
+.live2d-chat-empty {
+	color: #a08a6f;
+	text-align: center;
+}
+
+.live2d-chat-loading .live2d-chat-bubble {
+	color: #a08a6f;
+	font-style: italic;
+}
+
+.live2d-chat-footer {
+	align-items: center;
+	border-top: 1px solid rgba(224, 186, 140, .4);
+	display: flex;
+	gap: 8px;
+	padding: 8px;
+}
+
+.live2d-chat-input {
+	background-color: rgba(255, 251, 243, .7);
+	border: 1px solid rgba(224, 186, 140, .62);
+	border-radius: 8px;
+	color: #5a4633;
+	flex: 1;
+	font-size: 14px;
+	outline: none;
+	padding: 6px 10px;
+}
+
+.live2d-chat-input::placeholder {
+	color: #b5a48c;
+}
+
+.live2d-chat-input:focus {
+	border-color: #b57d42;
+}
+
+.live2d-chat-send {
+	background-color: #b57d42;
+	border: none;
+	border-radius: 8px;
+	color: #fff;
+	cursor: pointer;
+	font-size: 16px;
+	padding: 6px 10px;
+}
+
+.live2d-chat-send:hover {
+	background-color: #96642f;
 }

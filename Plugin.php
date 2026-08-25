@@ -22,13 +22,13 @@ if (!defined('__TYPECHO_ROOT_DIR__')) {
  *
  * @package Live2D-Widget
  * @author 罗伊
- * @version 2.0.0
- * @link https://github.com/stevenjoezhang/live2d-widget
+ * @version 2.2.0
+ * @link 
  */
 class Plugin implements PluginInterface
 {
     /** 插件版本号，用于资源缓存刷新 */
-    private const VERSION = '2.0.0';
+    private const VERSION = '2.2.0';
 
     /** 插件资源根路径（相对 usr/plugins 的 URL） */
     private const ASSET_DIR = '/Live2DWidget/assets';
@@ -43,6 +43,11 @@ class Plugin implements PluginInterface
         'logLevel'         => 'warn',
         'customMouseover'  => '',
         'customClick'      => '',
+        'openaiApiUrl'     => 'https://api.openai.com/v1/',
+        'openaiApiKey'     => '',
+        'openaiModel'      => 'gpt-4o-mini',
+        'openaiTemperature'=> '0.7',
+        'openaiVerifySsl'  => '1',
     ];
 
     /** 已注入标记，防止 header/footer 重复输出 */
@@ -56,6 +61,7 @@ class Plugin implements PluginInterface
         \Typecho\Plugin::factory('Widget\Archive')->header = __CLASS__ . '::header';
         \Typecho\Plugin::factory('Widget\Archive')->footer = __CLASS__ . '::footer';
         Helper::addAction('live2d-tips', 'TypechoPlugin\Live2DWidget\Action');
+        Helper::addAction('live2d-chat', 'TypechoPlugin\Live2DWidget\ChatAction');
 
         // 若从未配置过则预写默认配置，避免页面读取配置时抛出异常
         try {
@@ -71,6 +77,7 @@ class Plugin implements PluginInterface
     public static function deactivate()
     {
         Helper::removeAction('live2d-tips');
+        Helper::removeAction('live2d-chat');
     }
 
     /**
@@ -104,7 +111,7 @@ class Plugin implements PluginInterface
         $tools = new Checkbox(
             'tools',
             [
-                'hitokoto'       => _t('一言（随机句子）'),
+                'hitokoto'       => _t('一言（对话）'),
                 'asteroids'      => _t('飞机大战（小游戏）'),
                 'switch-model'   => _t('切换模型'),
                 'switch-texture' => _t('切换皮肤'),
@@ -163,6 +170,51 @@ class Plugin implements PluginInterface
             _t('可选。格式同上，覆盖默认的“鼠标点击提示”规则。')
         );
         $form->addInput($click);
+
+        $openaiApiUrl = new Text(
+            'openaiApiUrl',
+            null,
+            self::$defaults['openaiApiUrl'],
+            _t('OpenAI API 地址'),
+            _t('例如 https://api.openai.com/v1/，需以 / 结尾或至少包含 /v1')
+        );
+        $form->addInput($openaiApiUrl);
+
+        $openaiApiKey = new Text(
+            'openaiApiKey',
+            null,
+            self::$defaults['openaiApiKey'],
+            _t('OpenAI API Key'),
+            _t('服务端代理调用，不会暴露给浏览器。')
+        );
+        $form->addInput($openaiApiKey);
+
+        $openaiModel = new Text(
+            'openaiModel',
+            null,
+            self::$defaults['openaiModel'],
+            _t('OpenAI 模型'),
+            _t('例如 gpt-4o-mini、gpt-3.5-turbo')
+        );
+        $form->addInput($openaiModel);
+
+        $openaiTemperature = new Text(
+            'openaiTemperature',
+            null,
+            self::$defaults['openaiTemperature'],
+            _t('对话温度（temperature）'),
+            _t('0 ~ 2 之间，数值越大回复越随机，默认 0.7')
+        );
+        $form->addInput($openaiTemperature);
+
+        $openaiVerifySsl = new Radio(
+            'openaiVerifySsl',
+            ['1' => _t('验证（默认，安全）'), '0' => _t('不验证（自签名证书）')],
+            '1',
+            _t('API SSL 证书验证'),
+            _t('若调用自建/本地 OpenAI 兼容 API 时提示 “self-signed certificate in certificate chain”，请选择“不验证”。')
+        );
+        $form->addInput($openaiVerifySsl);
     }
 
     /**
@@ -216,6 +268,16 @@ class Plugin implements PluginInterface
     }
 
     /**
+     * 本地模型目录列表（顺序与 waifu-tips.json 中 models 一致）
+     *
+     * @return array
+     */
+    public static function modelDirs(): array
+    {
+        return ['22', '33'];
+    }
+
+    /**
      * 计算插件静态资源根 URL。
      *
      * 基于当前请求动态计算（rootUrl），而非数据库中的站点地址，
@@ -243,9 +305,10 @@ class Plugin implements PluginInterface
 
         $baseUrl = self::baseUrl();
         $tipsUrl = \Typecho\Common::url('action/live2d-tips', $options->index);
+        $chatUrl = \Typecho\Common::url('action/live2d-chat', $options->index);
 
         echo '<link rel="stylesheet" href="' . $baseUrl . '/dist/waifu.css?v=' . self::VERSION . '">' . "\n";
-        echo '<script>' . self::bootstrap($config, $baseUrl, $tipsUrl) . '</script>' . "\n";
+        echo '<script>' . self::bootstrap($config, $baseUrl, $tipsUrl, $chatUrl) . '</script>' . "\n";
     }
 
     /**
@@ -254,9 +317,10 @@ class Plugin implements PluginInterface
      * @param array $config
      * @param string $baseUrl 插件静态资源根 URL（…/Live2DWidget/assets）
      * @param string $tipsUrl 动态配置 JSON 的地址（action/live2d-tips）
+     * @param string $chatUrl 对话代理地址（action/live2d-chat）
      * @return string
      */
-    private static function bootstrap(array $config, string $baseUrl, string $tipsUrl): string
+    private static function bootstrap(array $config, string $baseUrl, string $tipsUrl, string $chatUrl): string
     {
         $ver = self::VERSION;
         $toolsJson = json_encode($config['tools'] ?: [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
@@ -279,6 +343,11 @@ class Plugin implements PluginInterface
         return img;
     };
     window.Image.prototype = OriginalImage.prototype;
+    window.live2dChatConfig = {
+        chatUrl: '{$chatUrl}',
+        path: '{$baseUrl}/dist/',
+        ver: '{$ver}'
+    };
     var path = '{$baseUrl}/dist/';
     var tag = document.createElement('script');
     tag.type = 'module';
@@ -292,6 +361,10 @@ class Plugin implements PluginInterface
             logLevel: {$logLevelJson},
             drag: {$drag}{$cdnJson}
         });
+        var chatTag = document.createElement('script');
+        chatTag.type = 'module';
+        chatTag.src = path + 'live2d-chat.js?v={$ver}';
+        document.head.appendChild(chatTag);
     };
     document.head.appendChild(tag);
 })();
