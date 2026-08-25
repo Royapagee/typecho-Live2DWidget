@@ -1,5 +1,8 @@
 # Live2D-Widget 看板娘 for Typecho
 
+<img width="1600" height="687" alt="Live2DWidget-Advanced" src="https://github.com/user-attachments/assets/530202fc-1206-423b-8371-26ff1e890ffc" />
+
+
 > **basic 分支 · 轻量版（v1.0.0）**
 
 在任意 Typecho 主题右下角显示一个可交互的 Live2D 看板娘：换模型、换皮肤、一言、玩小游戏、拍照、拖拽……纯本地、离线可用，**无需任何外部 API**。
