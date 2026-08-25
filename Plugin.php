@@ -22,13 +22,13 @@ if (!defined('__TYPECHO_ROOT_DIR__')) {
  *
  * @package Live2D-Widget
  * @author 罗伊
- * @version 1.0.0
+ * @version 2.0.0
  * @link https://github.com/stevenjoezhang/live2d-widget
  */
 class Plugin implements PluginInterface
 {
     /** 插件版本号，用于资源缓存刷新 */
-    private const VERSION = '1.0.0';
+    private const VERSION = '2.0.0';
 
     /** 插件资源根路径（相对 usr/plugins 的 URL） */
     private const ASSET_DIR = '/Live2DWidget/assets';
